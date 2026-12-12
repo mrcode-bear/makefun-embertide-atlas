@@ -7,6 +7,11 @@
 //   frail        foe's block is 25% weaker       poison  damage at foe turn start
 //   vuln         foe takes 50% more damage       exhaust leaves the combat
 //   selfDmg      the price of power              gold    coins found mid-fight
+//   tide         raises the Rising Tide meter   surge   unleash the tide now
+//
+// The Rising Tide: every turn the water climbs one step. At 3 it surges —
+// 5 damage to ALL enemies and draw 1 — then falls back to 0. Tide cards
+// hurry it along, so a deck can be built around timing the flood.
 
 export const CARDS = {
   // ---- the starting deck: a cartographer's tools ----
@@ -34,6 +39,8 @@ export const CARDS = {
     text:'Draw <b>3</b> cards.', fx:{ draw:3 } },
   riptide:    { name:'Riptide', cost:1, type:'attack', rarity:'common', art:'wave', all:true,
     text:'Deal <b>4</b> damage to <b>ALL</b> enemies.', fx:{ dmg:4 } },
+  tidecaller: { name:'Tidecaller', cost:1, type:'skill', rarity:'common', art:'wave',
+    text:'Gain <b>4</b> Block. <b>+2 Tide</b>.', fx:{ block:4, tide:2 } },
 
   // ---- uncommon: stranger ink ----
   twinHarpoons:{ name:'Twin Harpoons', cost:1, type:'attack', rarity:'uncommon', art:'harpoon',
@@ -52,6 +59,10 @@ export const CARDS = {
     text:'Gain <b>25</b> gold. Draw <b>1</b> card. <i>Exhaust.</i>', fx:{ gold:25, draw:1 } },
   secondWind: { name:'Second Wind', cost:1, type:'skill', rarity:'uncommon', art:'wind', exhaust:true,
     text:'Heal <b>6</b> HP. <i>Exhaust.</i>', fx:{ heal:6 } },
+  undertow:   { name:'Undertow', cost:1, type:'attack', rarity:'uncommon', art:'storm',
+    text:'Deal <b>6</b> damage. <b>+1 Tide</b>.', fx:{ dmg:6, tide:1 } },
+  moonlitReef:{ name:'Moonlit Reef', cost:2, type:'power', rarity:'uncommon', art:'ward',
+    text:'Gain <b>1 Strength</b>. <b>+2 Tide</b>.', fx:{ strength:1, tide:2 } },
 
   // ---- rare: the pages everyone fights over ----
   leviathanPage:{ name:'Leviathan Page', cost:3, type:'attack', rarity:'rare', art:'leviathan',
@@ -65,6 +76,8 @@ export const CARDS = {
     fx:{ block:14, heal:4, draw:1 } },
   kingsRansom:{ name:"King's Ransom", cost:0, type:'skill', rarity:'rare', art:'coin', exhaust:true,
     text:'Gain <b>2</b> Energy. Draw <b>2</b> cards. <i>Exhaust.</i>', fx:{ energy:2, draw:2 } },
+  floodgate:  { name:'Floodgate', cost:2, type:'skill', rarity:'rare', art:'anchor',
+    text:'Gain <b>10</b> Block. <b>Surge</b> the tide now.', fx:{ block:10, surge:true } },
 };
 
 export const STARTER_DECK = [
@@ -101,7 +114,11 @@ export const ENEMIES = {
   drownedQueen:{ name:'The Drowned Queen', hp:[96,96], art:'queen', hue:'#f4c95d', boss:true,
     intents:[ {kind:'attack', dmg:12}, {kind:'debuff', weak:2, frail:1, label:'Royal decree'},
               {kind:'attack', dmg:7, hits:3}, {kind:'block', amt:18, label:'Pearl aegis'},
-              {kind:'buff', strength:3, label:'The tide obeys'} ] },
+              {kind:'buff', strength:3, label:'The tide obeys'} ],
+    // At half health the Queen stops toying: the second tide is all teeth.
+    intents2:[ {kind:'attack', dmg:9, hits:2}, {kind:'attack', dmg:16},
+               {kind:'buff', strength:2, label:'Second tide'},
+               {kind:'attack', dmg:8, hits:3} ] },
 };
 
 export const RELICS = [
@@ -117,6 +134,8 @@ export const RELICS = [
     text:'+1 Energy on the first turn of each combat.' },
   { id:'ironKeel', name:'Iron Keel', icon:'⚓',
     text:'+12 Max HP, and heal 12 now.' },
+  { id:'tidePearl', name:'Tide Pearl', icon:'🌊',
+    text:'Start each combat with the tide already at 1.' },
 ];
 
 export const EVENTS = [
