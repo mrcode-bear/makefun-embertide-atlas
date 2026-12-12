@@ -171,6 +171,7 @@ h1.game-title em{font-style:normal; color:var(--ember)}
 .badge{background:#07151dd9; border:1px solid #3d7c86; border-radius:999px; padding:2px 9px; font-size:12.5px}
 .badge.block{border-color:#7fd4ff; color:#bdeaff}.badge.buff{border-color:var(--violet); color:#d9ccff}
 .badge.debuff{border-color:var(--blood); color:#ffc4bd}.badge.intent{border-color:var(--ember); color:var(--ember2); font-size:14px}
+.badge.tide{border-color:#4fb3a9; color:#a7ece2; font-weight:700}
 .enemies{display:flex; gap:8px; align-items:flex-end; flex:1; justify-content:center}
 .enemy{background:none; border:none; color:inherit; width:225px}
 .enemy.targetable{cursor:crosshair}
