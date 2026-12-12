@@ -246,11 +246,12 @@ function newRun(seed) {
 // ---------- combat ----------
 function makeEnemy(key, floor) {
   const def = ENEMIES[key];
-  const hp = def.hp[0] + rand(def.hp[1] - def.hp[0] + 1) + Math.floor(floor * 1.5);
+  const hp = def.hp[0] + rand(def.hp[1] - def.hp[0] + 1) + floor;
   return {
     key, name: def.name, art: def.art, hue: def.hue, elite: !!def.elite, boss: !!def.boss,
     hp, maxHp: hp, block: 0, strength: 0, weak: 0, frail: 0, poison: 0, vuln: 0,
-    intentIdx: rand(def.intents.length), intents: def.intents, hitFlash: 0,
+    intentIdx: rand(def.intents.length), intents: def.intents,
+    intents2: def.intents2 || null, phase2: false, hitFlash: 0,
   };
 }
 const intentOf = (e) => e.intents[e.intentIdx % e.intents.length];
@@ -271,7 +272,7 @@ function startCombat(node) {
     node, enemies,
     drawPile: shuffle(S.deck), hand: [], discard: [], exhausted: [],
     energy: 3, maxEnergy: 3, block: hasRelic('emberLantern') ? 6 : 0,
-    strength: 0, weak: 0, frail: 0, turn: 0,
+    strength: 0, weak: 0, frail: 0, turn: 0, tide: hasRelic('tidePearl') ? 1 : 0,
     selected: -1, target: 0, busy: false, over: false,
   };
   S.log = node.type === 'boss'
@@ -295,11 +296,27 @@ function drawCards(n) {
   sfx.draw();
 }
 
+// The Rising Tide: +1 each turn, and at 3 the water surges — 5 damage to
+// every foe and draw 1 — then falls back to 0. Tide cards hurry it along.
+function raiseTide(n) {
+  const c = S.combat;
+  c.tide += n;
+  if (c.tide < 3) return false;
+  c.tide = 0;
+  for (const e of aliveEnemies()) damageEnemy(e, 5);
+  drawCards(1);
+  sfx.hit();
+  burst(0.5, 0.55, '#4fb3a9');
+  S.log = '🌊 The tide surges — 5 damage to every foe, and the water hands you a card.';
+  return true;
+}
+
 function beginTurn(first = false) {
   const c = S.combat;
   c.turn += 1;
   S.stats.turns += 1;
   if (!first) c.block = 0;
+  if (!first) raiseTide(1);
   c.energy = c.maxEnergy + (first && hasRelic('stormPearl') ? 1 : 0);
   c.selected = -1;
   drawCards(5 + (first && hasRelic('brassCompass') ? 1 : 0));
@@ -326,6 +343,7 @@ function badges(e) {
   if (e.weak) out.push(`<span class="badge debuff">Weak ${e.weak}</span>`);
   if (e.vuln) out.push(`<span class="badge debuff">Vuln ${e.vuln}</span>`);
   if (e.frail) out.push(`<span class="badge debuff">Frail ${e.frail}</span>`);
+  if (e.phase2) out.push('<span class="badge debuff">👑 Second tide</span>');
   return out.join('');
 }
 
@@ -362,6 +380,7 @@ function renderCombat() {
     });
   }).join('');
   const pBadges = [
+    `<span class="badge tide" title="Rising Tide: at 3 it surges for 5 damage to all foes and you draw 1">🌊 Tide ${c.tide}/3</span>`,
     c.block > 0 ? `<span class="badge block">🛡️ ${c.block} Block</span>` : '',
     c.strength ? `<span class="badge buff">💪 +${c.strength} Strength</span>` : '',
     c.weak ? `<span class="badge debuff">Weak ${c.weak}</span>` : '',
@@ -403,6 +422,14 @@ function damageEnemy(e, raw) {
   e.hp -= dmg;
   e.hitFlash = 1;
   setTimeout(() => { e.hitFlash = 0; }, 380);
+  if (e.intents2 && !e.phase2 && e.hp > 0 && e.hp <= e.maxHp / 2) {
+    e.phase2 = true;
+    e.intents = e.intents2;
+    e.intentIdx = 0;
+    e.strength += 2;
+    S.log = '👑 The Drowned Queen sheds her pearl aegis — the second tide is all teeth (+2 Strength).';
+    sfx.power();
+  }
   return dmg + absorbed;
 }
 function damagePlayer(raw) {
@@ -467,9 +494,12 @@ function playCard(handIdx, targetIdx = null) {
   if (fx.selfDmg) S.hp -= fx.selfDmg;
   if (v.exhaust) c.exhausted.push(inst); else c.discard.push(inst);
   if (fx.draw) drawCards(fx.draw);
-  S.log = dealt > 0
-    ? `${v.name} lands for ${dealt}. ${aliveEnemies().length ? 'The tide does not wait.' : ''}`
-    : `${v.name}. ${fx.block ? 'The tide breaks against you.' : 'Ink dries. The page turns.'}`;
+  const surged = fx.surge ? raiseTide(3) : fx.tide ? raiseTide(fx.tide) : false;
+  if (!surged) {
+    S.log = dealt > 0
+      ? `${v.name} lands for ${dealt}. ${aliveEnemies().length ? `🌊 Tide ${c.tide}/3.` : ''}`
+      : `${v.name}. ${fx.block ? 'The tide breaks against you.' : 'Ink dries. The page turns.'}`;
+  }
   checkCombatEnd();
   if (!c.over) renderCombat();
 }
@@ -554,8 +584,12 @@ async function endTurn() {
   if (c.weak > 0) c.weak -= 1;
   if (c.frail > 0) c.frail -= 1;
   c.busy = false;
+  const tideBefore = c.tide;
   beginTurn();
-  S.log = `Turn ${c.turn}. The water is at your ankles. Draw, cartographer.`;
+  if (checkCombatEnd()) return; // the surge may have finished the fight
+  if (c.tide > tideBefore || tideBefore === 0) {
+    S.log = `Turn ${c.turn}. 🌊 Tide ${c.tide}/3 — the water is at your ankles. Draw, cartographer.`;
+  }
   renderCombat();
 }
 
@@ -814,6 +848,10 @@ function helpModal() {
     <kbd>Space</kbd> ends the turn. Block absorbs damage, then fades.<br>
     👁️ <b>Intents:</b> the badge above each enemy is exactly what it will do next.
     ⚔️ attack · 🛡️ block · ⬆️ buff · ☠️ venom · 🌀 debuff. Plan around it.<br>
+    🌊 <b>Rising Tide:</b> the water climbs 1 step every turn. At <b>3/3</b> it
+    <b>surges</b> — 5 damage to every foe and you draw 1 — then falls back.
+    Tidecaller, Undertow and Floodgate hurry the flood; stall behind Block
+    and let the sea do your killing, or surge early to finish a wounded elite.<br>
     🂠 <b>Deckbuilding:</b> after each victory add 1 of 3 cards (or skip — a lean
     deck draws its best cards more often). Poison ticks every enemy turn,
     Vulnerable makes foes take 50% more, Weak makes them hit 25% softer.<br>
@@ -993,8 +1031,8 @@ document.addEventListener('keydown', (ev) => {
 });
 
 // ---------- screenshot staging: real states, reached the honest way ----------
-// ?shot=title|map|combat|reward&seed=N renders that moment of a seeded run so
-// screenshots show the game's own code mid-play, never a mock-up.
+// ?shot=title|map|combat|boss|reward&seed=N renders that moment of a seeded
+// run so screenshots show the game's own code mid-play, never a mock-up.
 function stageShot(shot, seed) {
   newRun(seed);
   if (shot === 'title') { renderTitle(); return; }
@@ -1019,6 +1057,25 @@ function stageShot(shot, seed) {
     renderReward();
     return;
   }
+  if (shot === 'boss') {
+    // the Drowned Queen in her second tide, one surge from the end
+    const node = { id: 'shot', floor: 7, type: 'boss' };
+    S.floor = 7;
+    S.deck.push(newCard('floodgate'), newCard('undertow'));
+    startCombat(node);
+    const c = S.combat;
+    const queen = c.enemies[0];
+    queen.hp = 41; queen.phase2 = true; queen.intents = queen.intents2;
+    queen.intentIdx = 0; queen.strength = 2; queen.poison = 3;
+    c.hand = ['floodgate', 'twinHarpoons', 'tidecaller', 'atlasHeart', 'undertow']
+      .map(newCard);
+    c.hand[1].up = true;
+    c.energy = 3; c.block = 6; c.strength = 2; c.turn = 6; c.tide = 2;
+    S.hp = 34;
+    S.log = '👑 Second tide: ⚔️ 11 ×2 incoming. 🌊 Tide 2/3 — Floodgate ends this, or the water does.';
+    renderCombat();
+    return;
+  }
   // combat: a mid-fight against the Reef Knight and a Glass Eel
   const node = { id: 'shot', floor: 4, type: 'elite' };
   S.floor = 4;
@@ -1027,12 +1084,12 @@ function stageShot(shot, seed) {
   c.enemies = [makeEnemy('reefKnight', 4), makeEnemy('glassEel', 4)];
   c.enemies[0].hp = 38; c.enemies[0].vuln = 2; c.enemies[0].intentIdx = 0;
   c.enemies[1].hp = 19; c.enemies[1].poison = 4; c.enemies[1].intentIdx = 0;
-  c.hand = ['twinHarpoons', 'tidewall', 'barnacleBite', 'chartTheDeep', 'emberHook']
+  c.hand = ['twinHarpoons', 'tidecaller', 'barnacleBite', 'chartTheDeep', 'emberHook']
     .map(newCard);
   c.hand[4].up = true;
-  c.energy = 3; c.block = 8; c.strength = 2; c.turn = 3;
+  c.energy = 3; c.block = 8; c.strength = 2; c.turn = 3; c.tide = 2;
   S.hp = 57;
-  S.log = 'Turn 3. The Reef Knight raises its coral blade — ⚔️ 11 incoming. Block, or finish it?';
+  S.log = 'Turn 3. ⚔️ 11 incoming, 🌊 Tide 2/3 — Tidecaller surges the flood. Block, or drown them?';
   renderCombat();
 }
 
