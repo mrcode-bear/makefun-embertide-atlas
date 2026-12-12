@@ -7,12 +7,16 @@
 **Embertide Atlas** — an original roguelike deckbuilder in the browser. The city
 drowned with its atlas open; you are the cartographer sent to finish the map.
 Cross 8 drowned districts on a branching map of battles, elites, rooftops,
-shops and shrines; build a deck from 24 original cards; read every enemy's
+shops and shrines; build a deck from 28 original cards; read every enemy's
 intent before it acts; collect relics; and take the last page back from the
-Drowned Queen. Energy, hand, draw/discard piles, Block, Poison, Weak,
-Vulnerable, Strength, upgrades, gold and permadeath — the full loop, in
-static files with no network requests, all art drawn in SVG/CSS and all sound
-synthesized with WebAudio.
+Drowned Queen — who sheds her aegis at half health and fights a second,
+meaner tide. The signature **Rising Tide** climbs one step every turn and
+surges at 3 for 5 damage to every foe plus a drawn card; Tidecaller,
+Undertow and Floodgate let a deck hurry the flood instead of waiting for it.
+Energy, hand, draw/discard piles, Block, Poison, Weak, Vulnerable, Strength,
+upgrades, gold and permadeath — the full loop, in static files with no
+network requests, all art drawn in SVG/CSS and all sound synthesized with
+WebAudio.
 
 ## Run it
 
@@ -32,7 +36,7 @@ Mouse: click a card, then its target. Keyboard: `1`–`9` select/play,
   `src/audio.js` synthesized sound, `src/style.css`)
 - `main.ts` — Node 22 entry program: copies `game/` + `screenshots/` to
   `/output` and writes `dossier.json` via `vendor/makefun-game.ts`
-- `screenshots/` — real renders of the game (`?shot=title|map|combat|reward`)
+- `screenshots/` — real renders of the game (`?shot=combat|map|boss|reward`)
 
 ---
 
