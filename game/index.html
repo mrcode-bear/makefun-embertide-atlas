@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embertide Atlas — a roguelike deckbuilder</title>
+<meta name="description" content="Chart a drowned city one card at a time. An original roguelike deckbuilder that runs offline in a desktop browser.">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<main id="stage" aria-label="Embertide Atlas game">
+  <canvas id="fx" width="1280" height="720" aria-hidden="true"></canvas>
+  <div id="scene" aria-hidden="true">
+    <div class="moon"></div>
+    <div class="tower t1"></div><div class="tower t2"></div><div class="tower t3"></div>
+    <div class="tower t4"></div><div class="tower t5"></div>
+    <div class="wave w1"></div><div class="wave w2"></div><div class="wave w3"></div>
+  </div>
+  <header id="hud"></header>
+  <section id="screen"></section>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="modal" hidden></div>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
